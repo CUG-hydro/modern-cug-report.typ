@@ -14,6 +14,7 @@
         body-color: color.lighten(95%),
       ),
       width: width,
+      breakable: true,
       // title: [*比热容*]
     )
     v(-0.2em)
