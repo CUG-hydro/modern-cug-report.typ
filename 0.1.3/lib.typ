@@ -12,10 +12,10 @@
 #import "./boxes.typ": *
 #import "./csv.typ": *
 
-#import "@preview/codly:1.3.0": *
-#import "@preview/codly-languages:0.1.10": *
+#import "@preview/codly:2.0.0" as codly
+#import "@preview/codly-languages:0.1.10": codly-languages
 
-#import "@preview/mannot:0.3.3": *
+#import "@preview/mannot:0.4.0": *
 // #let delta(x) = $Delta#x$
 // #let pi = markhl.with(color: yellow)
 // #let pj = markhl.with(color: red)
@@ -116,8 +116,11 @@
     v(space)
   }
 
-  set par(spacing: 1.24em + 0.2em, leading: 1.24em)
-  set par(justify: true)
+  set par(
+    spacing: 1.24em + 0.2em, leading: 1.24em,
+    justify: true,
+    first-line-indent: (amount: 2em, all: true)
+  )
 
   // show math.equation: rm-bracket
   show math.equation.where(block: true): set par(spacing: 0.7em, leading: 0.8em)
@@ -129,10 +132,9 @@
   show: set-figure
   // set heading(numbering: "1.1")
   // 代码
-  show: codly-init.with()
-  codly(stroke: 1pt + blue)
-  codly(display-icon: true)
-  codly(languages: codly-languages)
+  show: codly.line-set_(stroke: 1pt + blue)
+  show: codly.lang-set_(languages: codly-languages)
+  show raw.where(block: true): codly.new
 
   show ref: ref-zh // 引用
 
