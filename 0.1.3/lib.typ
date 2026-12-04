@@ -43,12 +43,22 @@
   it
 }
 
-#let num-include-chapter(num) = {
-  numbering("1.1", counter(heading).get().first(), num)
+#let num-include-chapter(num, at: none) = {
+  let at = if at == none { here() } else { at }
+  let chapters = query(heading.where(level: 1).before(at))
+  let chapter = if chapters.len() > 0 and chapters.last().numbering != none {
+    counter(heading).at(chapters.last().location()).first()
+  } else {
+    chapters.len()
+  }
+  numbering("1-1", chapter, num)
 }
 
-#let ref-zh(it) = {
-  let EQ = math.equation
+#let format-item-number(num, style: "1", at: none) = {
+  if style == "1-1" { num-include-chapter(num, at: at) } else { numbering("1", num) }
+}
+
+#let ref-zh(it, num-style: "1") = {
   let el = it.element
 
   if el == none {
@@ -59,16 +69,15 @@
     let figure-el = children.find(child => child.func() == figure)
     let el = if figure-el == none { el } else { figure-el }
 
-    if el.func() == EQ {
-      let count = counter(EQ).at(location)
-      link(location, numbering("1", ..count))
+    let num = if el.func() == math.equation {
+      counter(math.equation).at(location).first()
     } else if el.func() == figure {
-      let count = counter(figure.where(kind: el.kind)).at(location)
-      let count = if figure-el == none { count } else { count.map(n => n + 1) }
-      link(location, numbering("1", ..count))
+      let num = counter(figure.where(kind: el.kind)).at(location).first()
+      if figure-el == none { num } else { num + 1 }
     } else {
-      it
+      return it
     }
+    link(location, format-item-number(num, style: num-style, at: location))
   }
 }
 
@@ -84,12 +93,9 @@
   btext(txt)
 }
 
-#let set-figure(body) = {
-  set figure(numbering: it => strong[#numbering("1.1", it)])
+#let set-figure(body, numbering: "1") = {
+  set figure(numbering: numbering)
   set figure.caption(separator: ". ")
-  // set figure(numbering: it => strong[#numbering("1.1", it)])
-  set figure(numbering: num => numbering("1", num))
-  // set figure(numbering: num => numbering("1.1", counter(heading).get().first(), num))
   show figure.caption: it => {
     set par(spacing: 0.9em, leading: 0.8em)
     it
@@ -102,7 +108,18 @@
 }
 
 
-#let template(doc, size: 12.5pt, size-config: (:), pagenum: true, footer: "", header: "") = {
+#let template(
+  doc,
+  size: 12.5pt,
+  size-config: (:),
+  pagenum: true,
+  footer: "",
+  header: "",
+  num-style: "1",
+) = {
+  assert(num-style in ("1", "1-1"), message: "num-style must be 1 or 1-1")
+  let item-number = format-item-number.with(style: num-style)
+
   // 设置全局字号
   set text(font: ("Times New Roman", "Consolas", "KaiTi", "SimSun"))
   let size-config-all = define_size(size, size-config)
@@ -124,26 +141,27 @@
 
   // show math.equation: rm-bracket
   show math.equation.where(block: true): set par(spacing: 0.7em, leading: 0.8em)
-  set math.equation(numbering: "(1)")
-  // numbering("(1.1)", counter(heading).get().first(), num)
+  set math.equation(numbering: num => "(" + item-number(num) + ")")
 
   set underline(offset: 2pt)
   show: set-table
-  show: set-figure
+  show: set-figure.with(numbering: item-number)
   // set heading(numbering: "1.1")
   // 代码
   show: codly.line-set_(stroke: 1pt + blue)
   show: codly.lang-set_(languages: codly-languages)
   show raw.where(block: true): codly.new
 
-  show ref: ref-zh // 引用
+  show ref: ref-zh.with(num-style: num-style) // 引用
 
-  // // https://github.com/typst/typst/issues/1896
+  // https://github.com/typst/typst/issues/1896
   show heading.where(level: 1): it => {
-    counter(math.equation).update(0)
-    counter(figure.where(kind: image)).update(0)
-    counter(figure.where(kind: table)).update(0)
-    counter(figure.where(kind: raw)).update(0)
+    if num-style == "1-1" {
+      counter(math.equation).update(0)
+      for kind in (image, table, raw) {
+        counter(figure.where(kind: kind)).update(0)
+      }
+    }
     it
   }
 
@@ -178,4 +196,3 @@
     doc
   }
 }
-

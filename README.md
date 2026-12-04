@@ -64,6 +64,8 @@ git clone https://github.com/CUG-hydro/modern-cug-report.typ modern-cug-report
 
 ## Usage
 
+图片、表格和公式分别计数。默认 `num-style: "1"`，全文连续编号；设为 `num-style: "1-1"`，按「章号-序号」编号，每章从 1 开始。正文引用采用相同的编号格式。
+
 ```typst
 // #import "@preview/modern-cug-report:0.1.1": *
 #import "@local/modern-cug-report:0.1.3": *
